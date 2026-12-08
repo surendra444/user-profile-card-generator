@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile Card Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <h1>User Profile Card Generator</h1>
+        <p class="subtitle">Enter your details to create a profile card.</p>
+
+        <form id="profileForm">
+            <label for="name">Name</label>
+            <input id="name" name="name" type="text" placeholder="Enter your name" required>
+
+            <label for="bio">Bio (maximum 300 characters)</label>
+            <textarea id="bio" name="bio" maxlength="300" placeholder="Write a short bio" required></textarea>
+
+            <label for="image_url">Image URL (must start with https://)</label>
+            <input id="image_url" name="image_url" type="url" placeholder="https://example.com/photo.jpg" required>
+
+            <button type="submit">Create Profile</button>
+        </form>
+
+        <p id="message" role="alert"></p>
+
+        <section id="profileCard" class="profile-card" hidden>
+            <img id="profileImage" alt="Profile picture">
+            <h2 id="profileName"></h2>
+            <p id="profileBio"></p>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById("profileForm");
+        const message = document.getElementById("message");
+        const card = document.getElementById("profileCard");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            message.textContent = "";
+            card.hidden = true;
+
+            const formData = {
+                name: document.getElementById("name").value,
+                bio: document.getElementById("bio").value,
+                image_url: document.getElementById("image_url").value
+            };
+
+            try {
+                const response = await fetch("/profile", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    message.textContent = result.error || "Something went wrong.";
+                    return;
+                }
+
+                // Use textContent so user-entered HTML is displayed as text, not executed.
+                document.getElementById("profileName").textContent = result.profile.name;
+                document.getElementById("profileBio").textContent = result.profile.bio;
+                document.getElementById("profileImage").src = result.profile.image_url;
+                card.hidden = false;
+                message.textContent = result.message;
+            } catch (error) {
+                message.textContent = "Could not connect to the server. Please try again.";
+            }
+        });
+    </script>
+</body>
+</html>
